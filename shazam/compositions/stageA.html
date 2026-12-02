@@ -1,0 +1,95 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #za-canvas, #za-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #za-leaders { pointer-events: none; }
+    .za-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .za-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .za-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .za-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .za-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .za-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .za-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageA" data-width="1080" data-height="1920">
+    <canvas id="za-canvas" width="1080" height="1920"></canvas>
+    <div id="za-tag-a" class="za-mono clip" data-start="0.10" data-duration="11.5" style="left: 60px; top: 200px"><span class="za-dot"></span>LE TÉLÉPHONE</div>
+    <div id="za-illu" class="za-mono clip" data-start="0.10" data-duration="11.6" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="za-lab-name" class="za-chip za-neon clip" data-start="0.40" data-duration="11.1" style="left: 70px; top: 290px; --c: #4aa8ff;">SHAZAM RECONNAÎT LA MUSIQUE</div>
+    <div id="za-lab-sec" class="za-chip  clip" data-start="2.20" data-duration="2.4" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">EN QUELQUES SECONDES</div>
+    <div id="za-lab-noise" class="za-chip  clip" data-start="4.70" data-duration="2.9" style="left: 70px; top: 370px; background: #ff4a4a; color: #fff;">BRUIT, VOIX, GENS AUTOUR</div>
+    <div id="za-lab-notlike" class="za-chip  clip" data-start="8.70" data-duration="1.4" style="left: 70px; top: 450px; background: #ffc41a; color: #1a1400;">PAS COMME TOI</div>
+    <div id="za-lab-print" class="za-chip  clip" data-start="10.20" data-duration="1.4" style="left: 70px; top: 450px; background: #38d27a; color: #04230f;">UNE EMPREINTE</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 0, T1 = 11.7;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("za-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+      function trk(k, x) { return 0.5 + 0.28 * Math.sin(x * 6 + k * 2.1) * (k === 1 ? 0.6 : 1) + 0.1 * Math.sin(x * 17 + k); }
+      function bright(x, y, noise) { var b = 0; for (var k = 0; k < 3; k++) { var d = (y - trk(k, x)) / 0.035; b = Math.max(b, Math.exp(-d * d)); } return Math.min(1, b + noise * (0.18 + 0.25 * Math.abs(Math.sin(x * 91 + y * 57 + 3)))); }
+      function drawSpec(p, prog, noise, wave, peaks, pairs, fadeNoise) {
+        var c = p.c, W = p.w, H = p.h; c.clearRect(0, 0, W, H); c.fillStyle = "#07101f"; rr(c, 0, 0, W, H, 28); c.fill();
+        var NX = 56, NY = 40, cw = (W - 40) / NX, ch = (H - 40) / NY, cols = Math.floor(NX * prog);
+        for (var i = 0; i < cols; i++) for (var j = 0; j < NY; j++) { var x = i / NX, y = 1 - j / NY, b = bright(x, y, noise); if (fadeNoise) { var core = bright(x, y, 0); b = core > 0.4 ? core : b * (1 - fadeNoise); } var r = Math.floor(30 + 225 * b), g = Math.floor(40 + 190 * b * b), bl = Math.floor(90 + 60 * (1 - b)); c.fillStyle = "rgb(" + r + "," + g + "," + bl + ")"; c.fillRect(20 + i * cw, 20 + j * ch, cw + 0.5, ch + 0.5); }
+        var PK = []; for (var k = 0; k < 3; k++) for (var q = 1; q <= 4; q++) { var x2 = (q * 0.2 - 0.05 + k * 0.03); PK.push([x2, trk(k, x2)]); }
+        if (peaks > 0) PK.forEach(function (a, i) { if (i / PK.length > peaks) return; c.strokeStyle = "#ffffff"; c.lineWidth = 5; c.beginPath(); c.arc(20 + a[0] * (W - 40), 20 + (1 - a[1]) * (H - 40), 16, 0, 6.2832); c.stroke(); });
+        if (pairs > 0) { c.strokeStyle = "#38d27a"; c.lineWidth = 4; for (var i = 0; i < PK.length - 1; i += 1) { if (i / PK.length > pairs) break; c.beginPath(); c.moveTo(20 + PK[i][0] * (W - 40), 20 + (1 - PK[i][1]) * (H - 40)); c.lineTo(20 + PK[i + 1][0] * (W - 40), 20 + (1 - PK[i + 1][1]) * (H - 40)); c.stroke(); } }
+        upd(p);
+      }
+      function mkPhone() { var g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 0.1), HF.std(0x1d2230, { metalness: 0.6 })); g.add(b); var s = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.1, 0.02), new THREE.MeshBasicMaterial({ color: 0x14325a })); s.position.z = 0.06; g.add(s); var lg = mkLabel("S", "#2a6ad0", "#fff", 0.6); lg.position.set(0, 0.2, 0.08); g.add(lg); return { group: g, scr: s }; }
+
+      var ph = mkPhone(); ph.group.position.set(1.0, -0.2, 0.5); ph.group.rotation.set(0, -0.3, 0.1); scene.add(ph.group);
+      var sp = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 0.9), HF.std(0x2a3550, { metalness: 0.4 })); sp.position.set(-1.5, -0.3, 0); scene.add(sp); var cn = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 20), HF.std(0x0a0d14)); cn.rotation.x = Math.PI / 2; cn.position.set(-1.5, -0.6, 0.48); scene.add(cn);
+      var RG = []; for (var i = 0; i < 4; i++) { var r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffc41a, transparent: true, opacity: 0 })); r.position.set(-1.5, -0.6, 0.5); scene.add(r); RG.push(r); }
+      var NZ = []; for (var i = 0; i < 24; i++) { var m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshBasicMaterial({ color: 0x9aa3b8, transparent: true, opacity: 0 })); scene.add(m); NZ.push(m); }
+      var ttl = mkLabel("TITRE", "#38d27a", "#04230f", 1.2); ttl.position.set(1.0, 1.4, 0.7); scene.add(ttl);
+      function renderAt(t) {
+        if (t > T1 + 0.05) return;
+        cam(t, 0, 0.0, 15.5, 0.2);
+        RG.forEach(function (r, i) { var u = (t * 0.45 + i / 4) % 1; r.scale.setScalar(0.3 + 2.8 * u); r.material.opacity = 0.7 * (1 - u) * ease(seg(t, 0.6, 1.2)); });
+        var nz = ease(seg(t, 4.7, 5.3)) * (1 - ease(seg(t, 7.8, 8.4))); NZ.forEach(function (m, i) { var a = (t * 0.7 + rnd(i, 1)) * 6.28; m.position.set(Math.cos(a) * (1.6 + 1.4 * rnd(i, 2)), Math.sin(a * 0.7) * (1.8 + rnd(i, 3)), 0.3); m.material.opacity = nz * 0.8; });
+        var tv = ease(seg(t, 3.5, 4.1)); ttl.visible = tv > 0.01; ttl.scale.setScalar(Math.max(0.01, tv)); ph.scr.material.color.setHex(tv > 0.5 ? 0x38d27a : 0x14325a);
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#za-lab-name|0.40", "#za-lab-sec|2.20", "#za-lab-noise|4.70", "#za-lab-notlike|8.70", "#za-lab-print|10.20"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageA"] = tl;
+    })();
+
+  </script>
+</template>

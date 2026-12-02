@@ -1,0 +1,129 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #vg-canvas, #vg-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #vg-leaders { pointer-events: none; }
+    .vg-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .vg-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .vg-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .vg-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .vg-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .vg-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+
+    #vg-bubble { position: absolute; left: 130px; top: 700px; width: 820px; padding: 36px 40px; border-radius: 40px; background: #1c2b52; border: 4px solid #4aa8ff; box-shadow: 0 0 40px rgba(74,168,255,0.5); color: #fff; font-weight: 800; font-size: 60px; line-height: 1.15; text-align: center; }
+    #vg-bubble::after { content: ""; position: absolute; left: 90px; bottom: -34px; width: 0; height: 0; border-left: 28px solid transparent; border-right: 28px solid transparent; border-top: 36px solid #4aa8ff; }
+    .vg-btn { position: absolute; padding: 20px 40px; border-radius: 999px; font-weight: 800; font-size: 40px; white-space: nowrap; }
+    .vg-big { position: absolute; left: 0; width: 1080px; text-align: center; color: #fff; font-weight: 800; letter-spacing: -0.02em; text-shadow: 0 6px 40px rgba(0,0,0,0.7); }
+
+    #vg-dim { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; background: rgba(7,11,22,0.5); }
+    .vg-q { position: absolute; font-size: 150px; font-weight: 800; color: #ffc41a; text-shadow: 0 0 40px rgba(255,196,26,0.8); }
+    .vg-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageG" data-width="1080" data-height="1920">
+    <canvas id="vg-canvas" width="1080" height="1920"></canvas>
+    <div id="vg-tag-a" class="vg-mono clip" data-start="0.10" data-duration="5.4" style="left: 60px; top: 200px"><span class="vg-dot"></span>LE RÉSUMÉ</div>
+    <div id="vg-tag-b" class="vg-mono clip" data-start="5.60" data-duration="4.77" style="left: 60px; top: 200px"><span class="vg-dot"></span>ET TOI ?</div>
+    <div id="vg-illu" class="vg-mono clip" data-start="0.10" data-duration="10.27" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="vg-lab-s1" class="vg-chip  clip" data-start="0.70" data-duration="4.7" style="left: 70px; top: 290px; background: #4aa8ff; color: #04152a;">UNE AILE QUI DÉVIE L'AIR</div>
+    <div id="vg-lab-s2" class="vg-chip  clip" data-start="1.90" data-duration="3.5" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">UNE PRESSION PLUS BASSE DESSUS</div>
+    <div id="vg-lab-s3" class="vg-chip  clip" data-start="3.30" data-duration="2.1" style="left: 70px; top: 450px; background: #38d27a; color: #04230f;">UNE VITESSE QUI FAIT LE RESTE</div>
+    <div id="vg-big" class="vg-big clip" data-start="4.10" data-duration="1.4" style="top: 640px; font-size: 96px; text-shadow: 0 4px 24px rgba(0,0,0,0.8)">Voilà le secret.</div>
+    <div id="vg-dim" class="clip" data-start="5.50" data-duration="4.97"></div>
+    <div id="vg-q1" class="vg-q clip" data-start="6.30" data-duration="4.17" style="left: 100px; top: 450px">?</div>
+    <div id="vg-q2" class="vg-q clip" data-start="6.50" data-duration="3.97" style="left: 850px; top: 560px">?</div>
+    <div id="vg-bubble" class="clip" data-start="5.50" data-duration="4.97" style="top: 700px">Tu as déjà regardé<br>le décollage depuis<br>un hublot ?</div>
+    <div id="vg-b1" class="vg-btn clip" data-start="8.10" data-duration="2.37" style="left: 90px; top: 1100px; background: #fff; color: #0a0f1c">COMMENTE</div>
+    <div id="vg-b2" class="vg-btn clip" data-start="8.60" data-duration="1.87" style="left: 540px; top: 1100px; background: #ff3b3b; color: #fff">ABONNE-TOI</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 45.6, T1 = 56.07;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("vg-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      function arrow(c, x1, y1, x2, y2, col, lw) { var a = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw || 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - 18 * Math.cos(a), y2 - 18 * Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 34 * Math.cos(a - 0.45), y2 - 34 * Math.sin(a - 0.45)); c.lineTo(x2 - 34 * Math.cos(a + 0.45), y2 - 34 * Math.sin(a + 0.45)); c.closePath(); c.fill(); }
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0b1426"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function wingPath(c) { c.beginPath(); c.moveTo(-170, 6); c.quadraticCurveTo(-175, -30, -60, -44); c.quadraticCurveTo(60, -50, 175, 8); c.quadraticCurveTo(0, 16, -170, 6); c.closePath(); }
+      function drawWing(p, t, o) {
+        var c = p.c; base(c);
+        var CX = 340, CY = 320;
+        if (o.pres > 0) { c.globalAlpha = 0.5 * o.pres; var g = c.createLinearGradient(0, 120, 0, 300); g.addColorStop(0, "rgba(60,140,255,0)"); g.addColorStop(1, "rgba(60,140,255,0.8)"); c.fillStyle = g; c.fillRect(140, 120, 400, 180); var g2 = c.createLinearGradient(0, 340, 0, 520); g2.addColorStop(0, "rgba(255,80,60,0.8)"); g2.addColorStop(1, "rgba(255,80,60,0)"); c.fillStyle = g2; c.fillRect(140, 340, 400, 180); c.globalAlpha = 1; }
+        if (o.flow > 0) { for (var k = 0; k < 9; k++) { var y0 = 120 + k * 45; if (Math.abs(y0 - CY) < 25) continue; var top = y0 < CY; c.strokeStyle = "rgba(160,205,255," + (0.35 * o.flow) + ")"; c.lineWidth = 3; c.beginPath(); var pts = []; for (var i = 0; i <= 40; i++) { var x = 30 + i * 17.5; var bump = (top ? -1 : 0.35) * 60 * Math.exp(-Math.pow((x - CX) / 120, 2)) * Math.exp(-Math.abs(y0 - CY) / 140); var dn = o.defl * 70 * (1 / (1 + Math.exp(-(x - CX - 120) / 40))) * Math.exp(-Math.abs(y0 - CY) / 220); var y = y0 + bump + dn; pts.push([x, y]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); for (var d = 0; d < 3; d++) { var u = (t * 0.45 + d / 3 + k * 0.11) % 1, idx = Math.floor(u * 40), pp = pts[idx]; c.fillStyle = "rgba(220,240,255," + o.flow + ")"; c.beginPath(); c.arc(pp[0], pp[1], 6, 0, 6.3); c.fill(); } } }
+        c.save(); c.translate(CX, CY); c.rotate(0.17); wingPath(c); c.fillStyle = "#c7d3f0"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.stroke(); c.restore();
+        if (o.pres > 0) { c.globalAlpha = o.pres; txt(c, "BASSE", CX, 140, "#7fb4ff", 32, "center"); txt(c, "ÉLEVÉE", CX, 520, "#ff8a7a", 32, "center"); c.globalAlpha = 1; }
+        if (o.arDown > 0) { c.globalAlpha = o.arDown; arrow(c, 560, 330, 560, 330 + 150 * o.arDown, "#ffc41a", 12); txt(c, "AIR", 590, 430, "#ffc41a", 30); c.globalAlpha = 1; }
+        if (o.arUp > 0) { c.globalAlpha = o.arUp; arrow(c, CX, 260, CX, 260 - 100 * o.arUp, "#38d27a", 14); txt(c, "AILE", CX + 40, 195, "#38d27a", 30); c.globalAlpha = 1; }
+        if (o.labels) o.labels.forEach(function (l) { if (l[3] > 0) { c.globalAlpha = l[3]; txt(c, l[0], l[1], l[2], "#ffc41a", 30, "center"); c.globalAlpha = 1; } });
+        upd(p);
+      }
+      function drawPlane(p, t, o) {
+        var c = p.c; base(c); var X = 380, Y = 300 + (o.bob || 0);
+        c.save(); c.translate(X, Y);
+        c.fillStyle = "#dfe6f5"; c.beginPath(); c.ellipse(0, 0, 250, 46, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#b9c6e6"; c.beginPath(); c.moveTo(-160, -20); c.lineTo(-250, -120); c.lineTo(-200, -120); c.lineTo(-90, -30); c.closePath(); c.fill();
+        c.fillStyle = "#8aa0d0"; c.beginPath(); c.moveTo(-20, 10); c.lineTo(80, 80); c.lineTo(20, 84); c.lineTo(-90, 20); c.closePath(); c.fill();
+        c.fillStyle = "#4a5a82"; c.beginPath(); c.ellipse(30, 70, 38, 16, 0, 0, 6.3); c.fill();
+        c.fillStyle = "#2c4577"; for (var i = 0; i < 7; i++) c.fillRect(70 + i * 22, -20, 14, 14);
+        c.restore();
+        if (o.down > 0) { arrow(c, X, Y + 50, X, Y + 50 + 150 * o.down, "#ff5a5a", 14); txt(c, "POIDS", X + 24, Y + 50 + 150 * o.down, "#ff5a5a", 30); }
+        if (o.up > 0) { arrow(c, X - 10, Y - 40, X - 10, Y - 40 - 150 * o.up, "#38d27a", 14); txt(c, "PORTANCE", X + 20, Y - 40 - 150 * o.up + 10, "#38d27a", 30); }
+        if (o.speed > 0) { c.strokeStyle = "rgba(200,220,255,0.6)"; c.lineWidth = 5; for (var k = 0; k < 4; k++) { var xx = 70 + ((t * 300 * o.speed + k * 90) % 360); c.beginPath(); c.moveTo(xx, 120 + k * 120); c.lineTo(xx + 70 * o.speed, 120 + k * 120); c.stroke(); } }
+        if (o.eq > 0) { c.globalAlpha = o.eq; txt(c, "=", 100, 560, "#38d27a", 60); txt(c, "PORTANCE = POIDS", 160, 560, "#38d27a", 34); c.globalAlpha = 1; }
+        upd(p);
+      }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.3, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+        drawWing(pf, t, { flow: 0.7, defl: 1, pres: 0.7, arDown: 0.8, arUp: 1 });
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#vg-lab-s1|0.70", "#vg-lab-s2|1.90", "#vg-lab-s3|3.30"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      tl.fromTo("#vg-big", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 4.10);
+      tl.fromTo("#vg-dim", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 5.50);
+      tl.fromTo("#vg-bubble", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 5.50);
+      popd("#vg-q1", 6.30); popd("#vg-q2", 6.50); popd("#vg-b1", 8.10); popd("#vg-b2", 8.60);
+      window.__timelines["stageG"] = tl;
+    })();
+
+  </script>
+</template>

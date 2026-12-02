@@ -1,0 +1,112 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #ff-canvas, #ff-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #ff-leaders { pointer-events: none; }
+    .ff-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .ff-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .ff-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .ff-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .ff-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .ff-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .ff-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageF" data-width="1080" data-height="1920">
+    <canvas id="ff-canvas" width="1080" height="1920"></canvas>
+    <div id="ff-tag-a" class="ff-mono clip" data-start="0.10" data-duration="4.9" style="left: 60px; top: 200px"><span class="ff-dot"></span>L'ÉCLAIR</div>
+    <div id="ff-illu" class="ff-mono clip" data-start="0.10" data-duration="5.0" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="ff-lab-name" class="ff-chip ff-neon clip" data-start="0.40" data-duration="4.6" style="left: 70px; top: 290px; --c: #ffc41a;">L'ÉCLAIR</div>
+    <div id="ff-lab-c1" class="ff-chip  clip" data-start="1.20" data-duration="3.8" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">UN COURANT ÉNORME CIRCULE</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 47.9, T1 = 53.0;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("ff-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      var BOLT = [[380,235],[352,285],[398,325],[348,375],[392,415],[360,470],[382,540]];
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0a1224"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function cloud(c, x, y, s, col) { c.fillStyle = col; [[0, 0, 70], [90, -25, 85], [190, -10, 75], [270, 8, 60], [60, 30, 70], [160, 35, 75], [240, 38, 55]].forEach(function (b) { c.beginPath(); c.arc(x + b[0] * s, y + b[1] * s, b[2] * s, 0, 6.3); c.fill(); }); }
+      function charge(c, x, y, plus, a) { c.globalAlpha = a; c.fillStyle = plus ? "#ff6a4d" : "#4aa8ff"; c.beginPath(); c.arc(x, y, 17, 0, 6.3); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x + 9, y); if (plus) { c.moveTo(x, y - 9); c.lineTo(x, y + 9); } c.stroke(); c.globalAlpha = 1; }
+      function bolt(c, prog, a, w) { if (prog <= 0) return; var n = (BOLT.length - 1) * prog, k = Math.floor(n); c.globalAlpha = a; c.lineJoin = "round"; for (var pass = 0; pass < 2; pass++) { c.strokeStyle = pass ? "#ffffff" : "rgba(255,230,120,0.55)"; c.lineWidth = pass ? w : w * 3.2; c.beginPath(); c.moveTo(BOLT[0][0], BOLT[0][1]); for (var i = 1; i <= k && i < BOLT.length; i++) c.lineTo(BOLT[i][0], BOLT[i][1]); if (k < BOLT.length - 1) { var f = n - k; c.lineTo(BOLT[k][0] + (BOLT[k + 1][0] - BOLT[k][0]) * f, BOLT[k][1] + (BOLT[k + 1][1] - BOLT[k][1]) * f); } c.stroke(); } c.globalAlpha = 1; }
+      function drawSky(p, t, o) {
+        var c = p.c; base(c);
+        if (o.flash > 0) { c.fillStyle = "rgba(255,240,180," + (0.28 * o.flash) + ")"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); }
+        cloud(c, 150, 130, 1.1, o.dark ? "#3b4666" : "#56628a");
+        c.fillStyle = "#26324f"; c.fillRect(30, 545, 700, 45);
+        if (o.sep > 0) { for (var i = 0; i < 5; i++) { charge(c, 190 + i * 70, 85 + (i % 2) * 30, true, o.sep); charge(c, 190 + i * 70, 205 + (i % 2) * 20, false, o.sep); } }
+        if (o.accum > 0) { for (var i = 0; i < 8; i++) { var a = o.accum * Math.min(1, Math.max(0, (o.accum * 8 - i))); charge(c, 170 + (i * 83) % 460, 95 + ((i * 37) % 120), i % 2 === 0, a); } }
+        if (o.ground > 0) { for (var i = 0; i < 6; i++) charge(c, 100 + i * 110, 530, true, o.ground); }
+        if (o.volt > 0) { c.fillStyle = "#1c2a4a"; rr(c, 660, 150, 50, 360, 14); c.fill(); c.fillStyle = o.volt > 0.95 ? "#ff5a5a" : "#ffc41a"; rr(c, 660, 510 - 360 * o.volt, 50, 360 * o.volt, 14); c.fill(); txt(c, "V", 685, 135, "#c7d3f0", 30, "center"); }
+        if (o.air > 0) { c.globalAlpha = o.air; txt(c, "AIR : ISOLANT", 380, 400, "#9fb4e0", 30, "center"); c.strokeStyle = "#9fb4e0"; c.lineWidth = 3; c.setLineDash([10, 10]); c.strokeRect(150, 270, 460, 250); c.setLineDash([]); c.globalAlpha = 1; }
+        if (o.spark > 0) { c.strokeStyle = "rgba(255,255,255," + o.spark + ")"; c.lineWidth = 6; c.beginPath(); c.moveTo(450, 545); c.lineTo(440, 545 - 120 * o.spark); c.lineTo(455, 545 - 170 * o.spark); c.stroke(); }
+        if (o.heat > 0) { c.globalAlpha = 0.5 * o.heat; c.fillStyle = "#ff8a2a"; rr(c, 340, 235, 80, 300, 40); c.fill(); c.globalAlpha = 1; }
+        if (o.ring > 0) { for (var k = 0; k < 3; k++) { var u = (o.ring * 1.4 + k / 3) % 1; c.strokeStyle = "rgba(255,200,120," + (0.8 * (1 - u)) + ")"; c.lineWidth = 6; c.beginPath(); c.ellipse(380, 390, 40 + u * 280, 40 + u * 170, 0, 0, 6.3); c.stroke(); } }
+        bolt(c, o.bolt || 0, o.boltA === undefined ? 1 : o.boltA, o.bw || 8);
+        if (o.q > 0) { c.globalAlpha = o.q; txt(c, "?", 380, 470, "#ffc41a", 150, "center"); c.globalAlpha = 1; }
+        if (o.label && o.label[1] > 0) { c.globalAlpha = o.label[1]; txt(c, o.label[0], 380, 80, "#ffc41a", 40, "center"); c.globalAlpha = 1; }
+        upd(p);
+      }
+      function drawInside(p, t, o) {
+        var c = p.c; base(c); cloud(c, 140, 160, 1.15, "#3b4666"); c.globalCompositeOperation = "source-over";
+        for (var i = 0; i < 18; i++) { var typ = i % 3, ph = i * 1.7, x = 130 + (i * 71) % 500 + 40 * Math.sin(t * 3 + ph), y = 130 + ((i * 53) % 330) + 45 * Math.sin(t * 4 + ph * 1.3) * o.turb;
+          if (typ === 0) { c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(x, y - 16); c.lineTo(x + 12, y); c.lineTo(x, y + 16); c.lineTo(x - 12, y); c.closePath(); c.fill(); } else if (typ === 1) { c.fillStyle = "#bfe0ff"; c.beginPath(); c.arc(x, y, 12, 0, 6.3); c.fill(); } else { c.fillStyle = "#4aa8ff"; c.beginPath(); c.arc(x, y, 7, 0, 6.3); c.fill(); }
+          if (o.chg > 0) charge(c, x + 14, y - 14, y < 300, o.chg); }
+        if (o.arrows > 0) { c.globalAlpha = o.arrows; c.strokeStyle = "#38d27a"; c.lineWidth = 10; for (var k = 0; k < 3; k++) { var xx = 190 + k * 190, yy = 480 - ((t * 120 + k * 60) % 140); c.beginPath(); c.moveTo(xx, 520); c.lineTo(xx, 520 - 130); c.stroke(); c.beginPath(); c.moveTo(xx - 22, 405); c.lineTo(xx, 380); c.lineTo(xx + 22, 405); c.stroke(); } c.globalAlpha = 1; }
+        if (o.labels) o.labels.forEach(function (l) { if (l[3] > 0) { c.globalAlpha = l[3]; txt(c, l[0], l[1], l[2], "#e4e8f2", 30, "center"); c.globalAlpha = 1; } });
+        upd(p);
+      }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.0, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+
+        var fl = Math.max(0, 1 - Math.abs(t - 51.6) / 0.6);
+        drawSky(pf, t, { dark: true, flash: fl, bolt: 1, boltA: 0.5 + 0.5 * (t > 49.0 ? 1 : 0), bw: 6 + 8 * ease(seg(t, 49.0, 50.5)) });
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#ff-lab-name|0.40", "#ff-lab-c1|1.20"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageF"] = tl;
+    })();
+
+  </script>
+</template>
