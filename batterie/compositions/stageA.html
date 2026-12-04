@@ -1,0 +1,154 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #ba-canvas, #ba-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #ba-leaders { pointer-events: none; }
+    .ba-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .ba-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .ba-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .ba-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .ba-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .ba-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .ba-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageA" data-width="1080" data-height="1920">
+    <canvas id="ba-canvas" width="1080" height="1920"></canvas>
+    <div id="ba-tag-a" class="ba-mono clip" data-start="0.10" data-duration="10.1" style="left: 60px; top: 200px"><span class="ba-dot"></span>BATTERIE</div>
+    <div id="ba-illu" class="ba-mono clip" data-start="0.10" data-duration="10.2" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="ba-lab-name" class="ba-chip ba-neon clip" data-start="0.40" data-duration="9.8" style="left: 70px; top: 290px; --c: #4aa8ff;">OÙ EST PASSÉE L'ÉNERGIE</div>
+    <div id="ba-lab-c1" class="ba-chip  clip" data-start="1.20" data-duration="3.0" style="left: 70px; top: 370px; background: #ff4a4a; color: #fff;">IL FAIT FROID : 30 %, PUIS ÉTEINT</div>
+    <div id="ba-lab-c2" class="ba-chip  clip" data-start="4.50" data-duration="2.9" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">TU LE RÉCHAUFFES</div>
+    <div id="ba-lab-c3" class="ba-chip  clip" data-start="7.60" data-duration="2.6" style="left: 70px; top: 370px; background: #38d27a; color: #04230f;">IL INDIQUE ENCORE DE LA BATTERIE</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 0, T1 = 10.3;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("ba-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      function arrow(c, x1, y1, x2, y2, col, lw) { var a = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw || 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - 18 * Math.cos(a), y2 - 18 * Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 34 * Math.cos(a - 0.45), y2 - 34 * Math.sin(a - 0.45)); c.lineTo(x2 - 34 * Math.cos(a + 0.45), y2 - 34 * Math.sin(a + 0.45)); c.closePath(); c.fill(); }
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0b1426"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+      function A(c, a) { c.globalAlpha = Math.max(0, Math.min(1, a)); }
+      function R1(c) { c.globalAlpha = 1; }
+
+      function dot(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); }
+      function cross(c, x, y, s) { c.strokeStyle = "#ff4d4d"; c.lineWidth = 12; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); }
+      function check(c, x, y, s) { c.strokeStyle = "#38d27a"; c.lineWidth = 10; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y + s * 0.7); c.lineTo(x + s, y - s * 0.7); c.stroke(); }
+      function phone(c, x, y, s, scr) { c.fillStyle = "#1d2230"; rr(c, x - 60 * s, y - 110 * s, 120 * s, 220 * s, 14 * s); c.fill(); c.fillStyle = scr || "#0e1c36"; rr(c, x - 52 * s, y - 98 * s, 104 * s, 196 * s, 8 * s); c.fill(); }
+      function flake(c, x, y, r) { c.strokeStyle = "#bfe3ff"; c.lineWidth = 3; for (var k = 0; k < 3; k++) { var a = k * 1.047; c.beginPath(); c.moveTo(x - r * Math.cos(a), y - r * Math.sin(a)); c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.stroke(); } }
+      function drawPhone(p, t, o) {
+        var c = p.c; base(c);
+        var cold = 1 - ease(seg(t, 7.0, 7.6)); 
+        phone(c, 380, 300, 2.2, t < 4.3 ? "#0e1c36" : (t < 7.4 ? "#000" : "#0e1c36"));
+        if (t < 4.3) { txt(c, "30 %", 380, 320, "#ffc41a", 60, "center"); }
+        else if (t > 7.4) { txt(c, "30 %", 380, 320, "#38d27a", 60, "center"); }
+        var f = ease(seg(t, 0.6, 1.4)) * (t < 7.0 ? 1 : 1 - ease(seg(t, 7.0, 7.6)));
+        if (f > 0) { A(c, f); for (var i = 0; i < 7; i++) flake(c, (i * 113 + t * 25) % 740 + 10, (i * 97 + t * 40) % 600 + 10, 14); R1(c); }
+        var w = ease(seg(t, 5.2, 5.8)) * (1 - ease(seg(t, 7.2, 7.6))); if (w > 0) { A(c, w); txt(c, "ÉTEINT", 380, 580, "#ff5a5a", 44, "center"); R1(c); }
+        var h = ease(seg(t, 7.2, 8.0)); if (h > 0) { A(c, h); txt(c, "RÉCHAUFFÉ", 380, 580, "#38d27a", 40, "center"); R1(c); }
+        upd(p);
+      }
+      function cell(c, ion, slow, t) {
+        c.fillStyle = "#101c38"; rr(c, 40, 140, 680, 340, 16); c.fill();
+        c.fillStyle = "#ff7ac8"; c.fillRect(60, 160, 60, 300); c.fillStyle = "#4aa8ff"; c.fillRect(640, 160, 60, 300);
+        txt(c, "−", 90, 140, "#ff7ac8", 30, "center"); txt(c, "+", 670, 140, "#4aa8ff", 30, "center");
+        for (var i = 0; i < 9; i++) { var ph = ((t * slow * 0.35 + i * 0.37) % 1); var x = 130 + ph * 500, y = 190 + (i % 5) * 62; dot(c, x, y, 12, ion); }
+      }
+      function drawCell(p, t, o) {
+        var c = p.c; base(c); cell(c, "#ffc41a", 1.0, t);
+        var a = ease(seg(t, 12.0, 12.8)); if (a > 0) { A(c, a); txt(c, "ÉLECTRODE", 90, 520, "#ff7ac8", 22, "center"); txt(c, "ÉLECTRODE", 670, 520, "#4aa8ff", 22, "center"); R1(c); }
+        var b = ease(seg(t, 14.0, 14.8)); if (b > 0) { A(c, b); txt(c, "IONS", 380, 100, "#ffc41a", 34, "center"); R1(c); }
+        var l = ease(seg(t, 16.0, 16.8)); if (l > 0) { A(c, l); txt(c, "LIQUIDE", 380, 525, "#c7d3f0", 30, "center"); R1(c); }
+        var cu = ease(seg(t, 18.6, 19.4)); if (cu > 0) { A(c, cu); txt(c, "VOYAGE = COURANT", 380, 590, "#38d27a", 30, "center"); R1(c); }
+        upd(p);
+      }
+      function drawCold(p, t, o) {
+        var c = p.c; base(c); var sl = 1 - 0.75 * ease(seg(t, 24.4, 26.0)); cell(c, "#8fb8ff", sl, t);
+        var a = ease(seg(t, 22.8, 23.6)); if (a > 0) { A(c, a); for (var i = 0; i < 6; i++) flake(c, 80 + i * 120, 70 + (i % 2) * 30, 16); R1(c); }
+        var b = ease(seg(t, 24.4, 25.2)); if (b > 0) { A(c, b); c.fillStyle = "rgba(143,184,255,0.22)"; rr(c, 130, 170, 500, 290, 10); c.fill(); txt(c, "LIQUIDE PLUS ÉPAIS", 380, 545, "#8fb8ff", 30, "center"); R1(c); }
+        var d = ease(seg(t, 28.0, 28.8)); if (d > 0) { A(c, d); txt(c, "IONS PLUS LENTS", 380, 592, "#ff5a5a", 30, "center"); R1(c); }
+        upd(p);
+      }
+      function drawVolt(p, t, o) {
+        var c = p.c; base(c);
+        c.strokeStyle = "#3d5a99"; c.lineWidth = 4; c.beginPath(); c.moveTo(80, 60); c.lineTo(80, 500); c.lineTo(700, 500); c.stroke(); txt(c, "TENSION", 80, 45, "#c7d3f0", 22, "left"); txt(c, "TEMPS", 700, 540, "#c7d3f0", 22, "right");
+        var th = ease(seg(t, 33.0, 33.8)); if (th > 0) { A(c, th); c.strokeStyle = "#ffc41a"; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(80, 400); c.lineTo(700, 400); c.stroke(); c.setLineDash([]); txt(c, "TÉLÉPHONE : « VIDE »", 700, 385, "#ffc41a", 22, "right"); R1(c); }
+        var n = seg(t, 31.0, 34.0); A(c, 1); c.strokeStyle = "#38d27a"; c.lineWidth = 8; c.beginPath(); for (var i = 0; i <= 40; i++) { var q = i / 40; if (q > n) break; var x = 80 + q * 620, y = 120 + 140 * q; if (i == 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke();
+        var m = seg(t, 36.0, 38.4); if (m > 0) { c.strokeStyle = "#8fb8ff"; c.lineWidth = 8; c.beginPath(); for (var i = 0; i <= 40; i++) { var q = i / 40; if (q > m) break; var x = 80 + q * 620, y = 120 + 520 * q * q; if (y > 500) y = 500; if (i == 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke(); txt(c, "FROID : CHUTE RAPIDE", 110, 470, "#8fb8ff", 24, "left"); }
+        var e = ease(seg(t, 39.6, 40.4)); if (e > 0) { A(c, e); c.fillStyle = "#38d27a"; rr(c, 120, 560, 520, 34, 10); c.fill(); txt(c, "IL RESTE DE L'ÉNERGIE", 380, 586, "#0b1426", 22, "center"); R1(c); }
+        upd(p);
+      }
+      function drawWarm(p, t, o) {
+        var c = p.c; base(c); var sp = 0.25 + 0.75 * ease(seg(t, 43.8, 45.6)); cell(c, "#ffc41a", sp, t);
+        var a = ease(seg(t, 43.8, 44.6)); if (a > 0) { A(c, a); dot(c, 380, 80, 36, "#ff8a1a"); for (var i = 0; i < 8; i++) { c.strokeStyle = "#ff8a1a"; c.lineWidth = 5; c.beginPath(); c.moveTo(380 + 48 * Math.cos(i * 0.785), 80 + 48 * Math.sin(i * 0.785)); c.lineTo(380 + 66 * Math.cos(i * 0.785), 80 + 66 * Math.sin(i * 0.785)); c.stroke(); } R1(c); }
+        var b = ease(seg(t, 46.8, 47.6)); if (b > 0) { A(c, b); txt(c, "TENSION ↑", 200, 580, "#38d27a", 32, "center"); R1(c); }
+        var d = ease(seg(t, 48.4, 49.2)); if (d > 0) { A(c, d); txt(c, "POURCENTAGE ↺", 540, 580, "#ffc41a", 32, "center"); R1(c); }
+        var e = ease(seg(t, 51.0, 51.8)); if (e > 0) { A(c, e); txt(c, "PLUS DIFFICILE À SORTIR", 380, 520, "#c7d3f0", 26, "center"); R1(c); }
+        upd(p);
+      }
+      function drawCharge(p, t, o) {
+        var c = p.c; base(c); c.fillStyle = "#8fb8ff"; rr(c, 150, 130, 460, 260, 20); c.fill(); txt(c, "BATTERIE TRÈS FROIDE", 380, 270, "#0b1426", 28, "center");
+        var a = ease(seg(t, 56.0, 56.8)); if (a > 0) { A(c, a); arrow(c, 380, 90, 380, 125, "#ffc41a", 10); txt(c, "CHARGE", 380, 70, "#ffc41a", 28, "center"); R1(c); }
+        var b = ease(seg(t, 57.2, 58.0)); if (b > 0) { A(c, b); cross(c, 380, 260, 120); txt(c, "RISQUE DE L'ABÎMER", 380, 470, "#ff5a5a", 34, "center"); R1(c); }
+        var d = ease(seg(t, 59.2, 60.0)); if (d > 0) { A(c, d); txt(c, "CHARGE LIMITÉE PAR CERTAINS APPAREILS", 380, 560, "#c7d3f0", 22, "center"); R1(c); }
+        upd(p);
+      }
+      function drawTips(p, t, o) {
+        var c = p.c; base(c);
+        var R = [["POCHE INTÉRIEURE, PRÈS DU CORPS", 62.8, 1], ["PAS DANS LA VOITURE", 66.0, 0], ["PAS DANS UN SAC FROID", 67.4, 0], ["CHARGE APRÈS RETOUR À TEMPÉRATURE", 69.8, 1]];
+        R.forEach(function (r, i) { var a = ease(seg(t, r[1], r[1] + 0.5)); if (a <= 0) return; var y = 60 + i * 130; A(c, a); c.fillStyle = "#101c38"; rr(c, 30, y, 700, 100, 16); c.fill(); if (r[2]) check(c, 80, y + 52, 22); else cross(c, 80, y + 50, 18); txt(c, r[0], 130, y + 60, "#e4e8f2", 24); R1(c); });
+        upd(p);
+      }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.0, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+
+        drawPhone(pf, t, {});
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#ba-lab-name|0.40", "#ba-lab-c1|1.20", "#ba-lab-c2|4.50", "#ba-lab-c3|7.60"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageA"] = tl;
+    })();
+
+  </script>
+</template>

@@ -1,0 +1,136 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #fa-canvas, #fa-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #fa-leaders { pointer-events: none; }
+    .fa-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .fa-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .fa-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .fa-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .fa-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .fa-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .fa-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageA" data-width="1080" data-height="1920">
+    <canvas id="fa-canvas" width="1080" height="1920"></canvas>
+    <div id="fa-tag-a" class="fa-mono clip" data-start="0.10" data-duration="12.2" style="left: 60px; top: 200px"><span class="fa-dot"></span>FAUX SITE</div>
+    <div id="fa-illu" class="fa-mono clip" data-start="0.10" data-duration="12.3" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="fa-lab-name" class="fa-chip fa-neon clip" data-start="0.40" data-duration="11.9" style="left: 70px; top: 290px; --c: #e8503a;">COMMENT UN FAUX SITE VOLE</div>
+    <div id="fa-lab-c1" class="fa-chip  clip" data-start="1.40" data-duration="3.3" style="left: 70px; top: 370px; background: #4aa8ff; color: #04152a;">UN MESSAGE DE TA BANQUE</div>
+    <div id="fa-lab-c2" class="fa-chip  clip" data-start="4.90" data-duration="2.3" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">AGIR TOUT DE SUITE</div>
+    <div id="fa-lab-c3" class="fa-chip  clip" data-start="7.30" data-duration="5.0" style="left: 70px; top: 370px; background: #ff4a4a; color: #fff;">TU ENTRES TON MOT DE PASSE</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 0, T1 = 12.4;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("fa-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      function arrow(c, x1, y1, x2, y2, col, lw) { var a = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw || 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - 18 * Math.cos(a), y2 - 18 * Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 34 * Math.cos(a - 0.45), y2 - 34 * Math.sin(a - 0.45)); c.lineTo(x2 - 34 * Math.cos(a + 0.45), y2 - 34 * Math.sin(a + 0.45)); c.closePath(); c.fill(); }
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0b1426"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+      function A(c, a) { c.globalAlpha = Math.max(0, Math.min(1, a)); }
+      function R1(c) { c.globalAlpha = 1; }
+
+      function dot(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); }
+      function cross(c, x, y, s) { c.strokeStyle = "#ff4d4d"; c.lineWidth = 12; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); }
+      function check(c, x, y, s) { c.strokeStyle = "#38d27a"; c.lineWidth = 10; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y + s * 0.7); c.lineTo(x + s, y - s * 0.7); c.stroke(); }
+      function win(c, x, y, w, h, addr, col, tag) { c.fillStyle = "#101c38"; rr(c, x, y, w, h, 14); c.fill(); c.fillStyle = "#1d2a4d"; rr(c, x, y, w, 46, 14); c.fill(); c.fillStyle = "#0b1426"; rr(c, x + 14, y + 8, w - 28, 30, 12); c.fill(); txt(c, addr, x + 28, y + 30, col, 22); c.fillStyle = "#2c4a85"; c.fillRect(x + 20, y + 66, 90, 22); c.fillStyle = "#4aa8ff"; c.fillRect(x + 20, y + 100, w - 40, 14); c.fillRect(x + 20, y + 124, w - 120, 14); c.fillStyle = "#e4e8f2"; rr(c, x + 20, y + 152, w - 40, 26, 8); c.fill(); }
+      function drawSms(p, t, o) {
+        var c = p.c; base(c); c.fillStyle = "#1d2230"; rr(c, 220, 30, 320, 560, 28); c.fill(); c.fillStyle = "#0e1c36"; rr(c, 236, 60, 288, 500, 16); c.fill();
+        var a = ease(seg(t, 1.4, 2.2)); if (a > 0) { A(c, a); c.fillStyle = "#4aa8ff"; rr(c, 252, 100, 256, 120, 16); c.fill(); txt(c, "BANQUE", 270, 135, "#0b1426", 24); txt(c, "COMPTE BLOQUÉ", 270, 180, "#0b1426", 26); R1(c); }
+        var u = ease(seg(t, 4.9, 5.6)); if (u > 0) { A(c, u); txt(c, "URGENT !", 380, 290, "#ffc41a", 44, "center"); R1(c); }
+        var f = ease(seg(t, 7.3, 8.0)); if (f > 0) { A(c, f); c.fillStyle = "#e4e8f2"; rr(c, 262, 340, 236, 40, 8); c.fill(); rr(c, 262, 400, 236, 40, 8); c.fill(); txt(c, "IDENTIFIANT", 275, 368, "#33405f", 20); txt(c, "••••••••", 275, 428, "#33405f", 26); R1(c); }
+        var l = ease(seg(t, 8.6, 9.2)); if (l > 0) { A(c, l); txt(c, "TROP TARD", 380, 520, "#ff5a5a", 50, "center"); R1(c); }
+        upd(p);
+      }
+      function drawSend(p, t, o) {
+        var c = p.c; base(c); var N = ["BANQUE", "LIVREUR", "ADMINISTRATION"], cols = ["#4aa8ff", "#ffc41a", "#38d27a"], tm = [17.0, 18.0, 18.9];
+        for (var i = 0; i < 3; i++) { var a = ease(seg(t, tm[i], tm[i] + 0.5)); if (a <= 0) continue; A(c, a); c.fillStyle = cols[i]; rr(c, 70, 100 + i * 120, 420, 90, 18); c.fill(); txt(c, N[i], 280, 158 + i * 120, "#0b1426", 32, "center"); R1(c); }
+        var m = ease(seg(t, 14.0, 14.8)) * (1 - ease(seg(t, 16.8, 17.2))); if (m > 0) { A(c, m); txt(c, "EMAIL / SMS", 380, 310, "#c7d3f0", 50, "center"); R1(c); }
+        var u = ease(seg(t, 20.4, 21.2)); if (u > 0) { A(c, u); dot(c, 620, 300, 80, "#e8503a"); c.strokeStyle = "#fff"; c.lineWidth = 8; c.beginPath(); c.moveTo(620, 300); c.lineTo(620, 245); c.moveTo(620, 300); c.lineTo(665, 320); c.stroke(); txt(c, "URGENCE", 620, 430, "#ff5a5a", 30, "center"); R1(c); }
+        upd(p);
+      }
+      function drawSites(p, t, o) {
+        var c = p.c; base(c);
+        var a = ease(seg(t, 25.0, 25.8)); A(c, a); win(c, 40, 40, 680, 220, "https://ma-banque.fr", "#38d27a"); txt(c, "VRAI", 640, 80, "#38d27a", 26, "right"); R1(c);
+        var b = ease(seg(t, 26.4, 27.2)); if (b > 0) { A(c, b); win(c, 40, 330, 680, 220, "https://ma-bangue.fr", "#ff5a5a"); txt(c, "FAUX", 640, 370, "#ff5a5a", 26, "right"); R1(c); }
+        var d = ease(seg(t, 31.6, 32.4)); if (d > 0) { A(c, d); txt(c, "UN CARACTÈRE CHANGE : q → g", 380, 600, "#ffc41a", 28, "center"); R1(c); }
+        upd(p);
+      }
+      function drawForm(p, t, o) {
+        var c = p.c; base(c);
+        c.fillStyle = "#101c38"; rr(c, 40, 150, 330, 330, 16); c.fill(); txt(c, "FAUX SITE", 205, 190, "#ff5a5a", 26, "center");
+        var a = ease(seg(t, 38.0, 38.6)); if (a > 0) { A(c, a); c.fillStyle = "#e4e8f2"; rr(c, 65, 230, 280, 44, 8); c.fill(); rr(c, 65, 300, 280, 44, 8); c.fill(); txt(c, "IDENTIFIANT", 80, 260, "#33405f", 20); txt(c, "••••••••", 80, 332, "#33405f", 26); R1(c); }
+        var s = ease(seg(t, 40.6, 41.4)); if (s > 0) { A(c, s); arrow(c, 380, 315, 520, 315, "#ff5a5a", 12); c.fillStyle = "#ff5a5a"; rr(c, 530, 240, 190, 150, 18); c.fill(); txt(c, "ESCROCS", 625, 325, "#0b1426", 30, "center"); R1(c); }
+        var x = ease(seg(t, 42.0, 42.8)); if (x > 0) { A(c, x); cross(c, 625, 520, 40); txt(c, "PAS LA VRAIE ENTREPRISE", 380, 590, "#c7d3f0", 24, "center"); R1(c); }
+        upd(p);
+      }
+      function drawUse(p, t, o) {
+        var c = p.c; base(c);
+        c.fillStyle = "#ff5a5a"; rr(c, 40, 230, 190, 120, 18); c.fill(); txt(c, "ESCROCS", 135, 300, "#0b1426", 28, "center");
+        c.fillStyle = "#38d27a"; rr(c, 530, 230, 190, 120, 18); c.fill(); txt(c, "VRAI SITE", 625, 300, "#0b1426", 28, "center");
+        var a = ease(seg(t, 46.4, 47.6)); if (a > 0) { A(c, a); arrow(c, 240, 290, 520, 290, "#ffc41a", 12); txt(c, "IDENTIFIANTS", 380, 260, "#ffc41a", 24, "center"); R1(c); }
+        var b = ease(seg(t, 49.0, 49.8)); if (b > 0) { A(c, b); c.fillStyle = "#1d2230"; rr(c, 330, 410, 100, 170, 14); c.fill(); c.fillStyle = "#4aa8ff"; rr(c, 342, 430, 76, 40, 8); c.fill(); txt(c, "CODE SMS", 380, 395, "#4aa8ff", 24, "center"); R1(c); }
+        var d = ease(seg(t, 51.0, 51.8)); if (d > 0) { A(c, d); arrow(c, 330, 500, 150, 360, "#ff5a5a", 10); txt(c, "DONNÉ AUX ESCROCS", 380, 610, "#ff5a5a", 24, "center"); R1(c); }
+        upd(p);
+      }
+      function drawProt(p, t, o) {
+        var c = p.c; base(c);
+        var R = [["PAS DE CLIC SUR LE LIEN", 55.8, 1], ["SITE OFFICIEL TOI-MÊME", 58.0, 1], ["LIS L'ADRESSE", 60.6, 1], ["MÉFIE-TOI DE L'URGENCE", 64.0, 1], ["CADENAS ≠ PREUVE", 66.4, 0]];
+        R.forEach(function (r, i) { var a = ease(seg(t, r[1], r[1] + 0.5)); if (a <= 0) return; var y = 40 + i * 75; A(c, a); c.fillStyle = "#101c38"; rr(c, 30, y, 700, 62, 14); c.fill(); if (r[2]) check(c, 70, y + 32, 18); else cross(c, 70, y + 31, 14); txt(c, r[0], 110, y + 40, "#e4e8f2", 26); R1(c); });
+        var u = ease(seg(t, 62.4, 63.2)); if (u > 0) { A(c, u); txt(c, "https://", 40, 450, "#6b7a9c", 34); txt(c, "ma-banque.fr", 190, 450, "#38d27a", 40); txt(c, "/…", 470, 450, "#6b7a9c", 34); c.strokeStyle = "#38d27a"; c.lineWidth = 5; c.beginPath(); c.moveTo(190, 465); c.lineTo(465, 465); c.stroke(); R1(c); }
+        upd(p);
+      }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.0, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+
+        drawSms(pf, t, {});
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#fa-lab-name|0.40", "#fa-lab-c1|1.40", "#fa-lab-c2|4.90", "#fa-lab-c3|7.30"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageA"] = tl;
+    })();
+
+  </script>
+</template>
