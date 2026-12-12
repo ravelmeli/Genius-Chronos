@@ -1,0 +1,142 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #ee-canvas, #ee-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #ee-leaders { pointer-events: none; }
+    .ee-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .ee-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .ee-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .ee-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .ee-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .ee-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .ee-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageE" data-width="1080" data-height="1920">
+    <canvas id="ee-canvas" width="1080" height="1920"></canvas>
+    <div id="ee-tag-a" class="ee-mono clip" data-start="0.10" data-duration="15.1" style="left: 60px; top: 200px"><span class="ee-dot"></span>LE PARTAGE</div>
+    <div id="ee-illu" class="ee-mono clip" data-start="0.10" data-duration="15.2" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="ee-lab-name" class="ee-chip ee-neon clip" data-start="0.32" data-duration="14.8" style="left: 70px; top: 290px; --c: #ffc41a;">ENFIN, LE PARTAGE</div>
+    <div id="ee-lab-c1" class="ee-chip  clip" data-start="1.42" data-duration="4.4" style="left: 70px; top: 370px; background: #4aa8ff; color: #04152a;">DES DATES DE NAISSANCE</div>
+    <div id="ee-lab-c2" class="ee-chip  clip" data-start="5.92" data-duration="3.2" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">JACKPOT PLUS SOUVENT PARTAGÉ</div>
+    <div id="ee-lab-c3" class="ee-chip  clip" data-start="9.22" data-duration="5.9" style="left: 70px; top: 370px; background: #38d27a; color: #04230f;">MÊME CHANCE, GAIN DIFFÉRENT</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 44.18, T1 = 59.48;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("ee-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      function arrow(c, x1, y1, x2, y2, col, lw) { var a = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw || 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - 18 * Math.cos(a), y2 - 18 * Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 34 * Math.cos(a - 0.45), y2 - 34 * Math.sin(a - 0.45)); c.lineTo(x2 - 34 * Math.cos(a + 0.45), y2 - 34 * Math.sin(a + 0.45)); c.closePath(); c.fill(); }
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0b1426"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+      function A(c, a) { c.globalAlpha = Math.max(0, Math.min(1, a)); }
+      function R1(c) { c.globalAlpha = 1; }
+
+      function dot(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); }
+      function cross(c, x, y, s) { c.strokeStyle = "#ff4d4d"; c.lineWidth = 12; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); }
+      function check(c, x, y, s) { c.strokeStyle = "#38d27a"; c.lineWidth = 10; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y + s * 0.7); c.lineTo(x + s, y - s * 0.7); c.stroke(); }
+      function person(c, x, y, s, col) { dot(c, x, y - 34 * s, 16 * s, col); c.fillStyle = col; rr(c, x - 20 * s, y - 14 * s, 40 * s, 56 * s, 14 * s); c.fill(); }
+      function virus(c, x, y, r, col, sq) { c.strokeStyle = col; c.lineWidth = Math.max(2, r * 0.18); for (var i = 0; i < 10; i++) { var a = i * 0.628; c.beginPath(); c.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.lineTo(x + r * 1.5 * Math.cos(a), y + r * 1.5 * Math.sin(a)); c.stroke(); if (sq) { c.fillStyle = col; c.fillRect(x + r * 1.5 * Math.cos(a) - r * 0.2, y + r * 1.5 * Math.sin(a) - r * 0.2, r * 0.4, r * 0.4); } else { dot(c, x + r * 1.5 * Math.cos(a), y + r * 1.5 * Math.sin(a), r * 0.2, col); } } dot(c, x, y, r, col); }
+      function flake(c, x, y, r) { c.strokeStyle = "#bfe3ff"; c.lineWidth = 3; for (var k = 0; k < 3; k++) { var a = k * 1.047; c.beginPath(); c.moveTo(x - r * Math.cos(a), y - r * Math.sin(a)); c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.stroke(); } }
+      function checklist(c, t, R, top, gap) { R.forEach(function (r, i) { var a = ease(seg(t, r[1], r[1] + 0.5)); if (a <= 0) return; var y = top + i * gap; A(c, a); c.fillStyle = "#101c38"; rr(c, 30, y, 700, gap - 20, 16); c.fill(); if (r[2]) check(c, 80, y + (gap - 20) / 2, 22); else cross(c, 80, y + (gap - 20) / 2, 18); txt(c, r[0], 130, y + (gap - 20) / 2 + 10, "#e4e8f2", 26); R1(c); }); }
+      function laptop(c, x, y, s, col) { c.fillStyle = col; rr(c, x - 40 * s, y - 28 * s, 80 * s, 52 * s, 6 * s); c.fill(); c.fillStyle = "#0b1426"; rr(c, x - 34 * s, y - 22 * s, 68 * s, 40 * s, 3 * s); c.fill(); c.fillStyle = col; c.fillRect(x - 52 * s, y + 24 * s, 104 * s, 7 * s); }
+      function server(c, x, y, s, col, load) { for (var i = 0; i < 3; i++) { c.fillStyle = "#1d2a4d"; rr(c, x - 50 * s, y - 60 * s + i * 40 * s, 100 * s, 34 * s, 6 * s); c.fill(); dot(c, x + 34 * s, y - 43 * s + i * 40 * s, 5 * s, col); } c.fillStyle = "#101c38"; rr(c, x - 50 * s, y + 66 * s, 100 * s, 12 * s, 6 * s); c.fill(); c.fillStyle = load > 0.8 ? "#ff4d4d" : "#38d27a"; rr(c, x - 50 * s, y + 66 * s, Math.max(6, 100 * s * load), 12 * s, 6 * s); c.fill(); }
+      function car(c, x, y, s, col, flip) { c.save(); c.translate(x, y); if (flip) c.scale(1, -1); c.fillStyle = col; c.beginPath(); c.moveTo(-110 * s, 0); c.lineTo(-90 * s, -26 * s); c.lineTo(-20 * s, -30 * s); c.lineTo(10 * s, -48 * s); c.lineTo(40 * s, -30 * s); c.lineTo(120 * s, -12 * s); c.lineTo(125 * s, 0); c.closePath(); c.fill(); dot(c, -70 * s, 4 * s, 22 * s, "#0b1426"); dot(c, 80 * s, 4 * s, 22 * s, "#0b1426"); dot(c, -70 * s, 4 * s, 10 * s, "#6b7a9c"); dot(c, 80 * s, 4 * s, 10 * s, "#6b7a9c"); c.fillStyle = "#ffc41a"; c.fillRect(-118 * s, -50 * s, 36 * s, 6 * s); c.fillRect(-106 * s, -50 * s, 5 * s, 24 * s); c.restore(); }
+
+      function ball(c, x, y, r, col, n) { dot(c, x, y, r, col); if (n !== undefined) txt(c, "" + n, x, y + r * 0.35, "#0b1426", r * 0.9, "center"); }
+      function drawHook(p, t, o) {
+        var c = p.c; base(c); c.fillStyle = "#e4e8f2"; rr(c, 150, 90, 460, 300, 20); c.fill(); txt(c, "EUROMILLIONS", 380, 150, "#0b1426", 36, "center");
+        for (var i = 0; i < 5; i++) ball(c, 220 + i * 80, 230, 28, "#ffc41a", [7, 14, 23, 31, 44][i]); ball(c, 300, 320, 24, "#4aa8ff"); ball(c, 380, 320, 24, "#4aa8ff");
+        var j = ease(seg(t, 1.0, 3.8)); A(c, ease(seg(t, 0.8, 1.4))); txt(c, "PLUS DE " + Math.round(157 * j) + " MILLIONS €", 380, 480, "#38d27a", 44, "center"); R1(c);
+        var q = ease(seg(t, 5.0, 5.6)); if (q > 0) { A(c, q); txt(c, "?", 380, 590, "#ffc41a", 80, "center"); R1(c); }
+        upd(p);
+      }
+      function drawRule(p, t, o) {
+        var c = p.c; base(c);
+        for (var i = 0; i < 50; i++) { var x = 70 + (i % 10) * 66, y = 70 + Math.floor(i / 10) * 62, hit = [3, 11, 19, 33, 46].indexOf(i) >= 0 && t > 9.4 + [3, 11, 19, 33, 46].indexOf(i) * 0.4; ball(c, x, y, 22, hit ? "#ffc41a" : "#1d2a4d", i + 1); }
+        var s = ease(seg(t, 9.0, 9.8)); A(c, s); txt(c, "5 NUMÉROS PARMI 50", 380, 410, "#ffc41a", 28, "center"); R1(c);
+        var e = ease(seg(t, 11.7, 12.5)); if (e > 0) { A(c, e); for (var i = 0; i < 12; i++) ball(c, 90 + i * 54, 500, 20, (i === 3 || i === 8) && t > 12.2 ? "#4aa8ff" : "#1d2a4d", i + 1); txt(c, "2 ÉTOILES PARMI 12", 380, 580, "#4aa8ff", 28, "center"); R1(c); }
+        upd(p);
+      }
+      function drawComb(p, t, o) {
+        var c = p.c; base(c);
+        var a = ease(seg(t, 15.0, 15.8)); A(c, a); txt(c, "5 PARMI 50", 80, 90, "#c7d3f0", 26); txt(c, "PLUS DE 2 MILLIONS", 80, 150, "#ffc41a", 44); R1(c);
+        var b = ease(seg(t, 19.6, 20.4)); if (b > 0) { A(c, b); txt(c, "×  66  (2 PARMI 12)", 80, 230, "#4aa8ff", 40); R1(c); }
+        var d = ease(seg(t, 22.6, 23.4)); if (d > 0) { A(c, d); c.fillStyle = "#e4e8f2"; c.fillRect(80, 262, 600, 4); txt(c, "= PLUS DE 139 MILLIONS", 80, 330, "#38d27a", 38); R1(c); }
+        var g = ease(seg(t, 25.1, 25.9)); if (g > 0) { A(c, g); for (var i = 0; i < 400; i++) dot(c, 70 + (i % 40) * 16, 370 + Math.floor(i / 40) * 16, 5, i === 237 ? "#ff4d4d" : "#2c4a85"); txt(c, "1 CHANCE SUR 139 MILLIONS", 380, 600, "#ff5a5a", 30, "center"); R1(c); }
+        upd(p);
+      }
+      function drawRand(p, t, o) {
+        var c = p.c; base(c);
+        var m = ease(seg(t, 30.0, 30.8)) * (1 - ease(seg(t, 33.2, 33.6))); if (m > 0) { A(c, m); c.strokeStyle = "#8fb8ff"; c.lineWidth = 8; c.beginPath(); c.arc(380, 270, 190, 0, 6.3); c.stroke(); for (var i = 0; i < 9; i++) { var an = t * (1.2 + i * 0.13) + i * 0.7; ball(c, 380 + 120 * Math.cos(an) * Math.sin(i + 1), 270 + 110 * Math.sin(an * 1.1), 22, ["#e8503a", "#4aa8ff", "#ffc41a", "#38d27a", "#b26bff", "#ff7ac8"][i % 6], 1 + i * 5); } txt(c, "PAS DE MÉMOIRE", 380, 540, "#c7d3f0", 30, "center"); R1(c); }
+        var n = ease(seg(t, 33.6, 34.4)) * (1 - ease(seg(t, 38.6, 39.0))); if (n > 0) { A(c, n); ball(c, 380, 220, 70, "#ffc41a", 17); txt(c, "PAS SORTI DEPUIS LONGTEMPS", 380, 350, "#c7d3f0", 24, "center"); var r = ease(seg(t, 36.0, 36.8)); if (r > 0) { txt(c, "« EN RETARD » ?", 380, 420, "#ff5a5a", 36, "center"); c.strokeStyle = "#ff4d4d"; c.lineWidth = 8; c.beginPath(); c.moveTo(190, 412); c.lineTo(190 + 380 * r, 412); c.stroke(); } var s = ease(seg(t, 37.2, 38.0)); if (s > 0) txt(c, "MÊME CHANCE QU'AVANT", 380, 520, "#38d27a", 32, "center"); R1(c); }
+        var w = ease(seg(t, 39.0, 39.8)); if (w > 0) { A(c, w); for (var i = 0; i < 5; i++) ball(c, 170 + i * 105, 180, 36, "#ffc41a", i + 1); var o2 = [9, 23, 31, 38, 47]; for (var i = 0; i < 5; i++) ball(c, 170 + i * 105, 340, 36, "#4aa8ff", o2[i]); txt(c, "=", 380, 275, "#fff", 50, "center"); txt(c, "MÊME PROBABILITÉ", 380, 500, "#38d27a", 34, "center"); R1(c); }
+        upd(p);
+      }
+      function drawShare(p, t, o) {
+        var c = p.c; base(c);
+        for (var i = 0; i < 50; i++) { var x = 70 + (i % 10) * 66, y = 60 + Math.floor(i / 10) * 56, inb = i < 31, k = ease(seg(t, 45.6, 46.4)); ball(c, x, y, 20, inb && k > 0 ? "#ff7ac8" : "#1d2a4d", i + 1); }
+        var a = ease(seg(t, 46.4, 47.2)) * (1 - ease(seg(t, 50.0, 50.5))); if (a > 0) { A(c, a); txt(c, "DATES DE NAISSANCE : 1 À 31", 380, 380, "#ff7ac8", 28, "center"); R1(c); }
+        var b = ease(seg(t, 50.2, 51.0)) * (1 - ease(seg(t, 53.4, 53.8))); if (b > 0) { A(c, b); dot(c, 380, 470, 40, "#ffc41a"); txt(c, "€", 380, 485, "#0b1426", 44, "center"); var sp = ease(seg(t, 51.0, 52.0)) * (1 - ease(seg(t, 53.4, 53.8))); for (var i = 0; i < 3; i++) { A(c, sp); person(c, 140 + i * 240, 560, 0.7, "#9fb8e8"); arrow(c, 380, 495, 140 + i * 240, 525, "#ffc41a", 5); R1(c); } txt(c, "JACKPOT PARTAGÉ", 380, 410, "#ffc41a", 28, "center"); R1(c); }
+        var g = ease(seg(t, 53.8, 54.6)); if (g > 0) { A(c, g); c.fillStyle = "#0e1c36"; c.fillRect(40, 360, 680, 250); txt(c, "MÊME CHANCE", 380, 470, "#38d27a", 40, "center"); txt(c, "MAIS LE GAIN PEUT CHANGER", 380, 540, "#c7d3f0", 28, "center"); R1(c); }
+        upd(p);
+      }
+      function drawLimit(p, t, o) {
+        var c = p.c; base(c);
+        var a = ease(seg(t, 61.0, 61.8)); A(c, a); c.fillStyle = "#e4e8f2"; rr(c, 210, 90, 340, 180, 16); c.fill(); txt(c, "UN TICKET", 380, 190, "#0b1426", 34, "center"); R1(c);
+        var b = ease(seg(t, 61.8, 62.6)); if (b > 0) { A(c, b); dot(c, 380, 340, 3, "#ff4d4d"); txt(c, "UNE CHANCE MINUSCULE", 380, 400, "#ffc41a", 32, "center"); R1(c); }
+        var d = ease(seg(t, 63.0, 63.8)); if (d > 0) { A(c, d); c.fillStyle = "#101c38"; rr(c, 90, 460, 580, 50, 14); c.fill(); c.fillStyle = "#38d27a"; rr(c, 90, 460, 260, 50, 14); c.fill(); txt(c, "CE QUE TU PEUX PERDRE", 380, 570, "#c7d3f0", 28, "center"); R1(c); }
+        upd(p);
+      }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.0, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+
+        drawShare(pf, t, {});
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#ee-lab-name|0.32", "#ee-lab-c1|1.42", "#ee-lab-c2|5.92", "#ee-lab-c3|9.22"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageE"] = tl;
+    })();
+
+  </script>
+</template>
