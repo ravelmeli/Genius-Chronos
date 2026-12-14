@@ -1,0 +1,150 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #070b16; font-family: "Inter", sans-serif; overflow: hidden; }
+    #nc-canvas, #nc-leaders { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #nc-leaders { pointer-events: none; }
+    .nc-chip { position: absolute; padding: 14px 26px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #0a0f1c; font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+    .nc-neon { background: rgba(10,16,32,0.92); color: #fff; border: 3px solid var(--c); box-shadow: 0 0 30px var(--c); }
+    .nc-mono { position: absolute; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.14em; color: rgba(255,255,255,0.82); white-space: nowrap; }
+    .nc-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #ff8a2a; margin-right: 14px; }
+    .nc-card { position: absolute; left: 90px; width: 900px; background: rgba(10,16,32,0.86); border: 3px solid rgba(255,255,255,0.2); border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #fff; }
+    .nc-row { position: absolute; left: 36px; font-family: "Space Mono", monospace; font-size: 28px; letter-spacing: 0.1em; }
+    .nc-mono { background: rgba(7,11,22,0.72); padding: 4px 14px; border-radius: 999px; }
+  </style>
+  <div id="root" data-composition-id="stageC" data-width="1080" data-height="1920">
+    <canvas id="nc-canvas" width="1080" height="1920"></canvas>
+    <div id="nc-tag-a" class="nc-mono clip" data-start="0.10" data-duration="13.32" style="left: 60px; top: 200px"><span class="nc-dot"></span>LA CHAÎNE</div>
+    <div id="nc-illu" class="nc-mono clip" data-start="0.10" data-duration="13.42" style="right: 60px; top: 190px; padding: 6px 16px; border-radius: 999px; background: rgba(10,16,32,0.6)">ILLUSTRATIF</div>
+    <div id="nc-lab-name" class="nc-chip nc-neon clip" data-start="0.40" data-duration="12.9" style="left: 70px; top: 290px; --c: #38d27a;">ENSUITE, LA RÉACTION EN CHAÎNE</div>
+    <div id="nc-lab-c1" class="nc-chip  clip" data-start="2.20" data-duration="3.6" style="left: 70px; top: 370px; background: #ffc41a; color: #1a1400;">LES NEUTRONS CASSENT D'AUTRES NOYAUX</div>
+    <div id="nc-lab-c2" class="nc-chip  clip" data-start="5.90" data-duration="2.9" style="left: 70px; top: 370px; background: #4aa8ff; color: #04152a;">DES BARRES ABSORBENT LES NEUTRONS</div>
+    <div id="nc-lab-c3" class="nc-chip  clip" data-start="8.90" data-duration="4.4" style="left: 70px; top: 370px; background: #38d27a; color: #04230f;">ON DESCEND, ON REMONTE</div>
+  </div>
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/beads.js"></script>
+  <script src="assets/abs.js"></script>
+  <script src="assets/cab.js"></script>
+  <script src="assets/wd.js"></script>
+  <script>
+
+    (function () {
+      var HF = window.HF, lerp = HF.lerp, ease = HF.ease, easeOut = HF.easeOut, seg = HF.seg, $ = HF.el;
+      var T0 = 20.5, T1 = 34.02;
+      function w(t, a, b) { return ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.25, b))); }
+      function rnd(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+      var renderer = HF.makeRenderer($("nc-canvas"));
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b16);
+      scene.fog = new THREE.Fog(0x070b16, 12, 34);
+      var camera = new THREE.PerspectiveCamera(38, HF.W / HF.H, 0.1, 80);
+      scene.add(new THREE.HemisphereLight(0x6f8cff, 0x120c08, 0.6));
+      var key = new THREE.DirectionalLight(0xffe2c0, 1.0); key.position.set(3, 5, 3); scene.add(key);
+      var rim = new THREE.DirectionalLight(0x5aa0ff, 0.9); rim.position.set(-3, 3, -4); scene.add(rim);
+
+      var fl = new THREE.PointLight(0xffffff, 0.5, 60); fl.position.set(0, 4, 10); scene.add(fl);
+
+      function cam(t, x, y, d, ly) { camera.position.set(x + 0.06 * Math.sin(t * 0.4), y, d); camera.lookAt(x, ly, 0); camera.updateMatrixWorld(); }
+      function mkLabel(txt, bg, fg, w) {
+        var c = document.createElement("canvas"); c.width = 384; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = bg; x.beginPath(); x.moveTo(24, 6); x.lineTo(360, 6); x.quadraticCurveTo(378, 6, 378, 24); x.lineTo(378, 104); x.quadraticCurveTo(378, 122, 360, 122); x.lineTo(24, 122); x.quadraticCurveTo(6, 122, 6, 104); x.lineTo(6, 24); x.quadraticCurveTo(6, 6, 24, 6); x.fill();
+        x.fillStyle = fg; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 192, 66);
+        return new THREE.Mesh(new THREE.PlaneGeometry(w || 1.5, (w || 1.5) / 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      }
+      function mkCP(w, h, pw, ph) { var c = document.createElement("canvas"); c.width = pw; c.height = ph; var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); return { m: m, c: c.getContext("2d"), w: pw, h: ph }; }
+      function upd(p) { p.m.material.map.needsUpdate = true; }
+      function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+
+      var PW = 760, PH = 620;
+      function arrow(c, x1, y1, x2, y2, col, lw) { var a = Math.atan2(y2 - y1, x2 - x1); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw || 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - 18 * Math.cos(a), y2 - 18 * Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 34 * Math.cos(a - 0.45), y2 - 34 * Math.sin(a - 0.45)); c.lineTo(x2 - 34 * Math.cos(a + 0.45), y2 - 34 * Math.sin(a + 0.45)); c.closePath(); c.fill(); }
+      function txt(c, s, x, y, col, size, al) { c.fillStyle = col; c.font = "700 " + (size || 30) + "px monospace"; c.textAlign = al || "left"; c.fillText(s, x, y); c.textAlign = "left"; }
+      function base(c) { c.clearRect(0, 0, PW, PH); c.fillStyle = "#0b1426"; rr(c, 4, 4, PW - 8, PH - 8, 30); c.fill(); c.strokeStyle = "#2c4577"; c.lineWidth = 5; c.stroke(); }
+      function pop(m, a) { m.visible = a > 0.01; m.scale.setScalar(Math.max(0.01, a)); }
+      function A(c, a) { c.globalAlpha = Math.max(0, Math.min(1, a)); }
+      function R1(c) { c.globalAlpha = 1; }
+
+      function dot(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); }
+      function cross(c, x, y, s) { c.strokeStyle = "#ff4d4d"; c.lineWidth = 12; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke(); }
+      function check(c, x, y, s) { c.strokeStyle = "#38d27a"; c.lineWidth = 10; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y + s * 0.7); c.lineTo(x + s, y - s * 0.7); c.stroke(); }
+      function person(c, x, y, s, col) { dot(c, x, y - 34 * s, 16 * s, col); c.fillStyle = col; rr(c, x - 20 * s, y - 14 * s, 40 * s, 56 * s, 14 * s); c.fill(); }
+      function virus(c, x, y, r, col, sq) { c.strokeStyle = col; c.lineWidth = Math.max(2, r * 0.18); for (var i = 0; i < 10; i++) { var a = i * 0.628; c.beginPath(); c.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.lineTo(x + r * 1.5 * Math.cos(a), y + r * 1.5 * Math.sin(a)); c.stroke(); if (sq) { c.fillStyle = col; c.fillRect(x + r * 1.5 * Math.cos(a) - r * 0.2, y + r * 1.5 * Math.sin(a) - r * 0.2, r * 0.4, r * 0.4); } else { dot(c, x + r * 1.5 * Math.cos(a), y + r * 1.5 * Math.sin(a), r * 0.2, col); } } dot(c, x, y, r, col); }
+      function flake(c, x, y, r) { c.strokeStyle = "#bfe3ff"; c.lineWidth = 3; for (var k = 0; k < 3; k++) { var a = k * 1.047; c.beginPath(); c.moveTo(x - r * Math.cos(a), y - r * Math.sin(a)); c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.stroke(); } }
+      function checklist(c, t, R, top, gap) { R.forEach(function (r, i) { var a = ease(seg(t, r[1], r[1] + 0.5)); if (a <= 0) return; var y = top + i * gap; A(c, a); c.fillStyle = "#101c38"; rr(c, 30, y, 700, gap - 20, 16); c.fill(); if (r[2]) check(c, 80, y + (gap - 20) / 2, 22); else cross(c, 80, y + (gap - 20) / 2, 18); txt(c, r[0], 130, y + (gap - 20) / 2 + 10, "#e4e8f2", 26); R1(c); }); }
+      function laptop(c, x, y, s, col) { c.fillStyle = col; rr(c, x - 40 * s, y - 28 * s, 80 * s, 52 * s, 6 * s); c.fill(); c.fillStyle = "#0b1426"; rr(c, x - 34 * s, y - 22 * s, 68 * s, 40 * s, 3 * s); c.fill(); c.fillStyle = col; c.fillRect(x - 52 * s, y + 24 * s, 104 * s, 7 * s); }
+      function server(c, x, y, s, col, load) { for (var i = 0; i < 3; i++) { c.fillStyle = "#1d2a4d"; rr(c, x - 50 * s, y - 60 * s + i * 40 * s, 100 * s, 34 * s, 6 * s); c.fill(); dot(c, x + 34 * s, y - 43 * s + i * 40 * s, 5 * s, col); } c.fillStyle = "#101c38"; rr(c, x - 50 * s, y + 66 * s, 100 * s, 12 * s, 6 * s); c.fill(); c.fillStyle = load > 0.8 ? "#ff4d4d" : "#38d27a"; rr(c, x - 50 * s, y + 66 * s, Math.max(6, 100 * s * load), 12 * s, 6 * s); c.fill(); }
+      function car(c, x, y, s, col, flip) { c.save(); c.translate(x, y); if (flip) c.scale(1, -1); c.fillStyle = col; c.beginPath(); c.moveTo(-110 * s, 0); c.lineTo(-90 * s, -26 * s); c.lineTo(-20 * s, -30 * s); c.lineTo(10 * s, -48 * s); c.lineTo(40 * s, -30 * s); c.lineTo(120 * s, -12 * s); c.lineTo(125 * s, 0); c.closePath(); c.fill(); dot(c, -70 * s, 4 * s, 22 * s, "#0b1426"); dot(c, 80 * s, 4 * s, 22 * s, "#0b1426"); dot(c, -70 * s, 4 * s, 10 * s, "#6b7a9c"); dot(c, 80 * s, 4 * s, 10 * s, "#6b7a9c"); c.fillStyle = "#ffc41a"; c.fillRect(-118 * s, -50 * s, 36 * s, 6 * s); c.fillRect(-106 * s, -50 * s, 5 * s, 24 * s); c.restore(); }
+
+      function nuc(c, x, y, r, col) { c.fillStyle = col; for (var i = 0; i < 9; i++) { var a = i * 2.4, d = r * 0.55 * Math.sqrt(i / 9) * 1.5; c.beginPath(); c.arc(x + d * Math.cos(a), y + d * Math.sin(a), r * 0.34, 0, 6.3); c.fill(); } }
+      function neu(c, x, y) { c.fillStyle = "#ffc41a"; c.beginPath(); c.arc(x, y, 8, 0, 6.3); c.fill(); }
+      function tower(c, x, y, w, h, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x - w / 2, y + h); c.quadraticCurveTo(x - w * 0.2, y + h * 0.5, x - w * 0.32, y); c.lineTo(x + w * 0.32, y); c.quadraticCurveTo(x + w * 0.2, y + h * 0.5, x + w / 2, y + h); c.closePath(); c.fill(); }
+      function turbine(c, x, y, r, ph) { c.strokeStyle = "#c7d3f0"; c.lineWidth = 6; for (var i = 0; i < 4; i++) { var a = ph + i * 1.5708; c.beginPath(); c.moveTo(x, y); c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); c.stroke(); } c.beginPath(); c.arc(x, y, r, 0, 6.3); c.stroke(); }
+      function drawHook(p, t, o) {
+        var c = p.c; base(c); tower(c, 230, 220, 190, 330, "#8aa0d8"); tower(c, 480, 250, 170, 300, "#6f86c2"); c.fillStyle = "#3d5a99"; c.fillRect(580, 400, 140, 150);
+        var s = ease(seg(t, 0.8, 2.0)); c.fillStyle = "rgba(255,255,255," + (0.5 * s) + ")"; for (var i = 0; i < 4; i++) { c.beginPath(); c.arc(230 + Math.sin(t + i) * 12, 190 - i * 36 - (t * 20 % 36), 22 + i * 4, 0, 6.3); c.fill(); }
+        var m = ease(seg(t, 6.4, 7.4)); if (m > 0) { A(c, m); txt(c, "?", 380, 110, "#ffc41a", 90, "center"); R1(c); }
+        var e = ease(seg(t, 3.0, 4.0)); if (e > 0) { A(c, e); txt(c, "TOUT REVIENT À CHAUFFER DE L'EAU", 380, 600, "#4aa8ff", 24, "center"); R1(c); }
+        upd(p);
+      }
+      function drawFission(p, t, o) {
+        var c = p.c; base(c);
+        var k = ease(seg(t, 12.2, 14.0)); var sp = ease(seg(t, 14.0, 15.4));
+        if (sp < 1) nuc(c, 380 + 0 * sp, 330, 70, "#ff8a2a");
+        if (sp > 0) { A(c, sp); nuc(c, 380 - 110 * sp, 330 - 40 * sp, 50, "#ff8a2a"); nuc(c, 380 + 110 * sp, 330 + 40 * sp, 50, "#ff8a2a"); R1(c); }
+        if (k < 1 && t > 11.6) { var nx = 60 + 270 * k; neu(c, nx, 330); } 
+        var a = ease(seg(t, 11.6, 12.6)); if (a > 0) { A(c, a); txt(c, "NOYAU D'URANIUM", 380, 200, "#c7d3f0", 24, "center"); txt(c, "NEUTRON", 110, 290, "#ffc41a", 22, "center"); R1(c); }
+        var ch = ease(seg(t, 16.7, 18.0)); if (ch > 0) { A(c, ch); for (var i = 0; i < 5; i++) { var q = (t * 0.6 + i / 5) % 1; dot(c, 380 + (i - 2) * 50, 330 - 20 - 140 * q, 8, "rgba(255,138,42," + (1 - q) + ")"); } txt(c, "BEAUCOUP DE CHALEUR", 380, 520, "#ff8a2a", 26, "center"); R1(c); }
+        var n2 = ease(seg(t, 18.2, 19.4)); if (n2 > 0) { A(c, n2); neu(c, 600, 250); neu(c, 640, 400); txt(c, "+ D'AUTRES NEUTRONS", 560, 470, "#ffc41a", 22, "center"); R1(c); }
+        upd(p);
+      }
+      function drawChain(p, t, o) {
+        var c = p.c; base(c);
+        var rods = ease(seg(t, 26.5, 27.5)); var dn = ease(seg(t, 29.6, 31.0)) - ease(seg(t, 32.0, 33.0));
+        var rate = 1 - 0.85 * dn;
+        for (var r = 0; r < 4; r++) for (var q = 0; q < 6; q++) { var x = 130 + q * 100, y = 170 + r * 100; var th = (q + r * 0.5) * 0.9; var on = ease(seg(t, 22.9 + th * 0.35, 23.5 + th * 0.35)); var colr = on > 0 ? (dn > 0.5 ? "#8aa0d8" : "#ff8a2a") : "#8aa0d8"; nuc(c, x, y, 30, colr); }
+        if (t > 22.6) for (var i = 0; i < 10; i++) { var ph = ((t * 1.2 + i * 0.11) % 1); var x = 100 + (i * 53) % 520 + 80 * ph, y = 150 + ((i * 71) % 340) + 30 * ph; neu(c, x, y); c.globalAlpha = 1; }
+        if (rods > 0) { for (var k = 0; k < 3; k++) { var X = 180 + k * 200; var yy = 70 + rods * 0 - 0 + dn * 300; c.fillStyle = "#c7d3f0"; rr(c, X - 12, -230 + yy + 0, 24, 330 + 0, 6); c.fill(); } c.fillStyle = "#1d2a4d"; rr(c, 200, 10, 360, 44, 10); c.fill(); txt(c, "BARRES DE CONTRÔLE", 380, 40, "#c7d3f0", 22, "center"); }
+        var d = ease(seg(t, 29.5, 30.5)); if (d > 0 && t < 32.0) { A(c, d); txt(c, "ON DESCEND : ÇA FREINE", 380, 600, "#38d27a", 26, "center"); R1(c); }
+        var u = ease(seg(t, 32.4, 33.4)); if (u > 0) { A(c, u); txt(c, "ON REMONTE : ÇA RELANCE", 380, 600, "#ff8a2a", 26, "center"); R1(c); }
+        var cc = ease(seg(t, 22.8, 23.8)); if (cc > 0 && rods <= 0) { A(c, cc); txt(c, "RÉACTION EN CHAÎNE", 380, 580, "#ffc41a", 28, "center"); R1(c); }
+        upd(p);
+      }
+      function drawHeat(p, t, o) {
+        var c = p.c; base(c);
+        c.fillStyle = "#ff8a2a"; rr(c, 40, 250, 130, 160, 14); c.fill(); txt(c, "CŒUR", 105, 340, "#0b1426", 28, "center");
+        var a = ease(seg(t, 36.0, 37.2)); if (a > 0) { A(c, a); c.strokeStyle = "#ff5a5a"; c.lineWidth = 12; c.beginPath(); c.moveTo(170, 290); c.lineTo(330, 290); c.moveTo(170, 370); c.lineTo(330, 370); c.stroke(); txt(c, "EAU SOUS PRESSION", 250, 230, "#ff5a5a", 22, "center"); txt(c, "RESTE LIQUIDE", 250, 262, "#ff5a5a", 20, "center"); R1(c); }
+        var e = ease(seg(t, 40.0, 41.2)); if (e > 0) { A(c, e); c.fillStyle = "#3d5a99"; rr(c, 330, 265, 110, 140, 10); c.fill(); txt(c, "ÉCHANGEUR", 385, 435, "#c7d3f0", 20, "center"); R1(c); }
+        var s = ease(seg(t, 42.5, 43.8)); if (s > 0) { A(c, s); c.strokeStyle = "#4aa8ff"; c.lineWidth = 12; c.beginPath(); c.moveTo(440, 330); c.lineTo(580, 330); c.lineTo(580, 470); c.lineTo(730, 470); c.stroke(); txt(c, "SECOND CIRCUIT", 570, 540, "#4aa8ff", 22, "center"); txt(c, "SÉPARÉ DU PREMIER", 570, 572, "#4aa8ff", 20, "center"); R1(c); }
+        var h = ease(seg(t, 44.0, 45.4)); if (h > 0) { A(c, h); arrow(c, 385, 255, 385, 185, "#ff8a2a", 8); txt(c, "LA CHALEUR PASSE", 385, 160, "#ff8a2a", 20, "center"); R1(c); }
+        upd(p);
+      }
+      function drawElec(p, t, o) {
+        var c = p.c; base(c);
+        c.fillStyle = "#3d5a99"; rr(c, 30, 280, 110, 70, 10); c.fill(); txt(c, "ÉCHANGEUR", 85, 268, "#c7d3f0", 18, "center");
+        var v = ease(seg(t, 48.7, 50.0)); if (v > 0) { A(c, v); for (var i = 0; i < 6; i++) { var q = ((t * 0.5 + i / 6) % 1); dot(c, 150 + 190 * q, 300 - 4 * i % 20, 9, "rgba(255,255,255,0.85)"); } txt(c, "VAPEUR", 245, 255, "#c7d3f0", 22, "center"); R1(c); }
+        var tu = ease(seg(t, 51.4, 52.6)); if (tu > 0) { A(c, tu); turbine(c, 400, 320, 55, t * 5); txt(c, "TURBINE", 400, 410, "#c7d3f0", 22, "center"); R1(c); }
+        var al = ease(seg(t, 53.4, 54.6)); if (al > 0) { A(c, al); c.fillStyle = "#2c4a85"; rr(c, 500, 280, 110, 80, 10); c.fill(); txt(c, "ALTERNATEUR", 555, 395, "#c7d3f0", 20, "center"); c.strokeStyle = "#c7d3f0"; c.lineWidth = 5; c.beginPath(); c.moveTo(455, 320); c.lineTo(500, 320); c.stroke(); c.fillStyle = "#ffc41a"; c.beginPath(); c.moveTo(560, 295); c.lineTo(540, 325); c.lineTo(556, 325); c.lineTo(546, 348); c.lineTo(574, 315); c.lineTo(558, 315); c.closePath(); c.fill(); R1(c); }
+        var cu = ease(seg(t, 54.8, 56.0)); if (cu > 0) { A(c, cu); arrow(c, 620, 320, 700, 320, "#ffc41a", 8); txt(c, "COURANT", 660, 290, "#ffc41a", 22, "center"); R1(c); }
+        var co = ease(seg(t, 56.8, 58.2)); if (co > 0) { A(c, co); c.strokeStyle = "#4aa8ff"; c.lineWidth = 10; c.beginPath(); c.moveTo(400, 460); c.lineTo(85, 460); c.lineTo(85, 360); c.stroke(); txt(c, "REFROIDIE : DE L'EAU, LE CYCLE RECOMMENCE", 380, 520, "#4aa8ff", 22, "center"); R1(c); }
+        upd(p);
+      }
+
+      var pf = mkCP(5.2, 4.24, PW, PH); pf.m.position.set(0, 0.0, 0); scene.add(pf.m);
+      function renderAt(t) {
+        if (t < T0 - 0.05 || t > T1 + 0.05) return;
+        cam(t, 0, 0, 15.5, 0);
+
+        drawChain(pf, t, {});
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(T0);
+      var tl = gsap.timeline({ paused: true });
+      var popd = function (sel, at, dd) { tl.fromTo(sel, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dd || 0.25, ease: "back.out(2)" }, at); };
+      ["#nc-lab-name|0.40", "#nc-lab-c1|2.20", "#nc-lab-c2|5.90", "#nc-lab-c3|8.90"].forEach(function (q) { var a = q.split("|"); popd(a[0], parseFloat(a[1])); });
+      window.__timelines["stageC"] = tl;
+    })();
+
+  </script>
+</template>
